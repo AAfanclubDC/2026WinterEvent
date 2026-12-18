@@ -1,1 +1,20 @@
-@font-face{font-family:Saitamaar;src:url("Saitamaar.woff2")} .aa{font:16px/18px Saitamaar,monospace;white-space:pre} .koma{border-bottom:1px solid #ccc}
+@font-face {
+    font-family: GalleryAA;
+    src: url("Saitamaar.woff2") format("woff2");
+}
+
+.main .koma > .aa {
+    font: 16px/18px GalleryAA, monospace;
+    white-space: pre;
+    text-size-adjust: none;
+    -webkit-text-size-adjust: none;
+}
+
+/* Each break is already followed by a literal newline. Keep all spaces. */
+.main .koma > .aa br {
+    display: none;
+}
+
+.koma {
+    border-bottom: 1px solid #ccc;
+}
