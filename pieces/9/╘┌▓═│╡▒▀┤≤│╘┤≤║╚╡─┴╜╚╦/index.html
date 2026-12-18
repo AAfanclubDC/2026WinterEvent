@@ -1,0 +1,362 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>在餐车边大吃大喝的两人</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background-color: #f5f5f7;
+    }
+
+    /* 顶部导航栏 */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      background: #ffffff;
+      border-bottom: 1px solid #e5e5e5;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+      flex-wrap: wrap;
+    }
+
+    /* 通用按钮 */
+    .btn {
+      padding: 6px 14px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #24292f;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f3f4f6;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 页码 */
+    .page-numbers {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-numbers .btn.active {
+      background: #0969da;
+      border-color: #0969da;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* ED 播放按钮：解锁后显示；刷新页面后重置 */
+    #edControls {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    #edControls.visible {
+      display: flex;
+    }
+
+    #edBtn {
+      background: #24292f;
+      color: white;
+      border-color: #24292f;
+    }
+
+    #edBtn:hover {
+      background: #444c56;
+    }
+
+    #edName {
+      font-size: 13px;
+      color: #24292f;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    #edStatus {
+      font-size: 12px;
+      color: #656d76;
+    }
+
+    /* 阅读区域 */
+    .viewer-container {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
+
+    .viewer-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+    }
+
+    @media (max-width: 600px) {
+      .nav-bar {
+        padding: 10px;
+        gap: 6px;
+      }
+
+      #edControls {
+        margin-left: 0;
+      }
+
+      #title {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- 顶部导航栏 -->
+  <nav class="nav-bar">
+
+    <button id="prevBtn" class="btn">上一页</button>
+
+    <div id="pageNumbers" class="page-numbers"></div>
+
+    <button id="nextBtn" class="btn">下一页</button>
+
+    <div id="title">在餐车边大吃大喝的两人</div>
+
+    <!-- ED 播放控制：解锁后显示 -->
+    <div id="edControls">
+
+      <span id="edName">Fiction</span>
+
+      <button id="edBtn" class="btn">
+        ED ▶ 播放
+      </button>
+
+      <span id="edStatus">尚未解锁 ED</span>
+
+    </div>
+
+  </nav>
+
+  <!-- 内容展示区 -->
+  <main class="viewer-container">
+    <iframe
+      id="docViewer"
+      src=""
+      title="文档查看器">
+    </iframe>
+  </main>
+
+  <!-- ED 音乐播放器：独立于 iframe -->
+  <audio id="edAudio" src="fiction.mp3" loop preload="none"></audio>
+
+  <script>
+
+    // ================= 配置区 =================
+
+    const TOTAL_PAGES = 5;
+
+    // 页面文件名
+    const getPageUrl = (pageIndex) =>
+      `page${pageIndex}.html`;
+
+    // ==========================================
+
+    let currentPage = 1;
+
+    const iframe = document.getElementById('docViewer');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    const pageNumbersContainer =
+      document.getElementById('pageNumbers');
+
+    const edControls = document.getElementById('edControls');
+    const edBtn = document.getElementById('edBtn');
+    const edStatus = document.getElementById('edStatus');
+    const edAudio = document.getElementById('edAudio');
+
+    // 仅在当前页面会话中保留解锁状态；刷新后自动重置
+    let edUnlocked = false;
+
+    function unlockED() {
+      if (edUnlocked) return;
+      edUnlocked = true;
+      edControls.classList.add('visible');
+      edStatus.textContent = '已解锁 ED';
+    }
+
+    // 第五幕第46格首次进入可视区域时，解锁并尝试自动播放 ED
+    let edAutoPlayAttempted = false;
+
+    async function autoPlayED() {
+      if (edAutoPlayAttempted) return;
+      edAutoPlayAttempted = true;
+
+      try {
+        await edAudio.play();
+        edBtn.textContent = "ED ❚❚ 暂停";
+        edStatus.textContent = "正在播放";
+      } catch (error) {
+        // 浏览器可能禁止未经明确点击的自动播放，保留手动播放入口
+        edBtn.textContent = "ED ▶ 播放";
+        edStatus.textContent = "浏览器阻止了自动播放，请点击 ED 播放";
+        console.info("ED 自动播放被浏览器阻止：", error);
+      }
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.source !== iframe.contentWindow) return;
+      if (event.data && event.data.type === 'UNLOCK_ED') {
+        unlockED();
+        autoPlayED();
+      }
+    });
+
+    // ================= 页面切换 =================
+
+    function loadPage(page) {
+
+      if (page < 1 || page > TOTAL_PAGES) return;
+
+      currentPage = page;
+
+      iframe.src = getPageUrl(currentPage);
+
+      updateControls();
+
+    }
+
+
+    // ================= 更新导航按钮 =================
+
+    function updateControls() {
+
+      prevBtn.disabled = (currentPage === 1);
+
+      nextBtn.disabled = (currentPage === TOTAL_PAGES);
+
+      const pageButtons =
+        pageNumbersContainer.querySelectorAll('.btn');
+
+      pageButtons.forEach(btn => {
+
+        const pageNum = parseInt(btn.dataset.page, 10);
+
+        btn.classList.toggle(
+          'active',
+          pageNum === currentPage
+        );
+
+      });
+
+    }
+
+
+    // ================= ED 播放控制 =================
+
+    edBtn.addEventListener('click', async () => {
+
+      if (edAudio.paused) {
+
+        try {
+
+          await edAudio.play();
+
+          edBtn.textContent = "ED ❚❚ 暂停";
+
+          edStatus.textContent = "正在播放";
+
+        } catch (error) {
+
+          edStatus.textContent = "播放失败，请检查音乐文件";
+
+          console.error("ED 播放失败：", error);
+
+        }
+
+      } else {
+
+        edAudio.pause();
+
+        edBtn.textContent = "ED ▶ 播放";
+
+        edStatus.textContent = "已暂停";
+
+      }
+
+    });
+
+
+    // ================= 音量控制 =================
+
+    edAudio.volume = 0.5;
+
+
+    // ================= 初始化页码 =================
+
+    function initPagination() {
+
+      for (let i = 1; i <= TOTAL_PAGES; i++) {
+
+        const btn = document.createElement('button');
+
+        btn.className = 'btn';
+
+        btn.textContent = i;
+
+        btn.dataset.page = i;
+
+        btn.addEventListener('click', () => loadPage(i));
+
+        pageNumbersContainer.appendChild(btn);
+
+      }
+
+      prevBtn.addEventListener('click', () => {
+        loadPage(currentPage - 1);
+      });
+
+      nextBtn.addEventListener('click', () => {
+        loadPage(currentPage + 1);
+      });
+
+      // 默认加载第一幕
+      loadPage(1);
+
+    }
+
+
+    document.addEventListener(
+      'DOMContentLoaded',
+      initPagination
+    );
+
+  </script>
+
+</body>
+</html>

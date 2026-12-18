@@ -1,0 +1,591 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta content="IE=edge,chrome=1" http-equiv="X-UA-Compatible">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <link href="aa.css" rel="stylesheet" />
+  <title>八代圣诞不放假</title>
+  <style>
+    html {
+      overflow-y: scroll;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #fcfcfc;
+      overflow-anchor: none;
+    }
+
+    body {
+      zoom: 100%;
+      -moz-transform: none;
+    }
+
+    #main-container {
+      position: relative;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .window-slot {
+      display: contents;
+    }
+
+    .segment-frame {
+      display: block;
+      width: 100%;
+      border: 0;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #fcfcfc;
+    }
+
+    .segment-frame.is-hidden {
+      position: absolute;
+      bottom: 100%;
+      left: -99999px;
+      width: 100%;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .segment-frame.is-active {
+      position: static;
+      display: block;
+      width: 100%;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    #height-probe {
+      position: absolute;
+      bottom: 100%;
+      left: -99999px;
+      width: 100%;
+      overflow: hidden;
+      visibility: hidden;
+      pointer-events: none;
+      margin: 0;
+      padding: 0;
+      zoom: 100%;
+    }
+
+    #height-probe-body {
+      padding: 0;
+      margin: 0;
+      line-height: 1.5;
+      font-size: 14px;
+      zoom: 125%;
+    }
+  </style>
+</head>
+<body>
+  <audio id="version-se" src="./assets/se.mp3" preload="auto"></audio>
+  <div class="main" id="main-container">
+	<h1>八代圣诞不放假</h1> 
+    <div id="window-top" class="window-slot">
+      <iframe class="segment-frame is-active" data-name="A_begin" src="./pages/A_begin.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="B_begin" src="./pages/B_begin.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="C_begin" src="./pages/C_begin.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="D_begin" src="./pages/D_begin.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="D_reverse" src="./pages/D_reverse.html" scrolling="no"></iframe>
+    </div>
+    <div id="window-middle" class="window-slot">
+      <iframe class="segment-frame is-active" data-name="A_middle" src="./pages/A_middle.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="A_reverse" src="./pages/A_reverse.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="B_middle" src="./pages/B_middle.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="B_reverse" src="./pages/B_reverse.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="C_middle" src="./pages/C_middle.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="C_reverse" src="./pages/C_reverse.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="D_middle" src="./pages/D_middle.html" scrolling="no"></iframe>
+    </div>
+    <div id="window-bottom" class="window-slot">
+      <iframe class="segment-frame is-active" data-name="A_end" src="./pages/A_end.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="B_end" src="./pages/B_end.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="C_end" src="./pages/C_end.html" scrolling="no"></iframe>
+      <iframe class="segment-frame is-hidden" data-name="D_end" src="./pages/D_end.html" scrolling="no"></iframe>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+      }
+
+      const VERSION_CONFIGS = {
+        1: { top: 'A_begin',   middle: 'A_middle',  bottom: 'A_end' }, // 页面 1（默认显示）
+        2: { top: 'B_begin',   middle: 'A_reverse', bottom: 'A_end' }, // 页面 2（第一次页面下拉到 100% 高度）
+        3: { top: 'B_begin',   middle: 'B_middle',  bottom: 'B_end' }, // 页面 3（在那之后，页面上拉到 0% 高度）
+        4: { top: 'C_begin',   middle: 'B_reverse', bottom: 'B_end' }, // 页面 4（在那之后，页面下拉到 100% 高度，等待 5 秒后切换）
+        5: { top: 'C_begin',   middle: 'C_middle',  bottom: 'C_end' }, // 页面 5（在那之后，页面上拉到 0% 高度）
+        6: { top: 'D_begin',   middle: 'C_reverse', bottom: 'C_end' }, // 页面 6（在那之后，页面下拉到 100% 高度）
+        7: { top: 'D_begin',   middle: 'D_middle',  bottom: 'D_end' }, // 页面 7（在那之后，页面上拉到 0% 高度）
+        8: { top: 'D_begin',   middle: 'D_middle',  bottom: 'D_end' }, // 页面 8（在那之后，页面下拉到 100% 高度）
+        9: { top: 'D_reverse', middle: null,        bottom: null    }  // 页面 9（在那之后，页面上拉到 0% 高度）
+      };
+
+      const FALLBACK_KOMA_META = {
+        A_begin: [[3,428],[23,951],[23,1107],[3,438],[23,1059],[23,936],[19,957],[21,810],[18,655],[19,602],[21,918],[19,861],[22,938],[15,435],[19,955],[23,895],[18,548],[14,772],[24,620],[15,690],[11,717]],
+        A_middle: [[30,718],[24,1055],[20,779],[19,871],[24,694],[23,792],[31,830],[22,915],[20,1136],[35,804],[25,823],[22,903],[20,869],[21,651],[25,885],[21,789],[19,901],[18,859],[16,755],[22,645],[23,853],[22,759],[19,647],[20,628],[18,740],[18,712],[19,855],[24,731],[14,723],[24,665],[31,826],[24,800],[26,723],[19,794],[24,935],[21,880],[26,596],[20,675],[16,765],[24,770],[18,981],[17,680],[18,794],[18,724],[20,674],[15,988],[20,1025],[13,444],[21,807],[24,882],[18,710],[11,706],[25,980],[22,888],[26,860],[23,731],[20,824],[25,967],[19,725],[20,820],[26,749],[17,834],[16,536],[22,721],[19,848],[37,683],[28,769],[19,671],[16,875],[17,710],[27,784],[21,944],[20,781],[16,388],[23,760],[17,728]],
+        A_end: [[17,617],[18,583],[21,1142]],
+        A_reverse: [[30,682],[15,657],[20,649],[17,530],[25,1005],[23,892],[24,1105],[22,856],[22,778],[22,802],[17,717],[20,794],[18,860],[19,957],[23,935],[22,762],[21,803],[18,654],[24,879],[17,792],[29,909],[16,632],[20,701],[19,889],[17,778],[11,695],[23,1136],[28,1151],[15,681],[22,845],[20,842],[17,928],[22,989],[19,1019],[22,885],[20,885],[11,695],[20,1229],[30,667],[21,894],[15,816],[16,794],[11,695],[21,689],[18,796],[20,790],[16,646],[23,845],[20,861],[23,832],[20,763],[11,695],[30,1273],[31,826],[17,697],[15,813],[26,770],[20,819],[17,892],[19,801],[21,787],[18,752],[12,740],[11,695],[18,788],[21,791],[16,775],[23,782],[17,713],[20,679],[16,621],[24,347],[11,1217],[29,962],[23,1011]],
+        B_begin: [[3,428],[23,988],[23,1015],[3,449],[23,958],[23,1051],[19,957],[21,810],[18,627],[19,778],[28,913],[19,871],[19,880],[16,926],[16,552],[21,887],[24,765],[14,697],[11,703],[17,723],[18,675],[19,704],[24,674],[21,817],[11,717]],
+        B_middle: [[30,718],[21,535],[25,740],[19,1042],[22,673],[23,868],[25,1005],[17,822],[21,1101],[19,1026],[19,1086],[27,924],[28,731],[26,596],[17,585],[23,671],[19,630],[23,733],[21,715],[19,879],[16,928],[23,796],[16,703],[22,846],[26,673],[20,1031],[17,543],[18,566],[20,704],[18,673],[22,631],[25,812],[13,798],[13,798],[32,898],[25,953],[24,899],[23,1105],[19,704],[21,599],[16,751],[17,998],[21,729],[20,715],[11,695],[25,752],[25,715],[7,588],[31,891],[29,1441],[19,585],[20,751],[19,682],[28,955],[22,994],[17,853],[20,819],[19,760],[24,738],[21,987],[19,862],[20,714],[22,899],[20,754]],
+        B_end: [],
+        B_reverse: [[30,682],[19,870],[22,660],[20,617],[24,873],[18,639],[27,583],[24,938],[18,876],[20,728],[30,970],[17,878],[37,618],[23,925],[19,817],[18,948],[16,614],[28,831],[11,717],[17,766],[20,803],[19,740],[21,706],[13,798],[13,798],[32,898],[25,953],[24,868],[16,1030],[18,654],[35,940],[25,752],[7,588],[31,891],[29,1441],[19,610],[20,751],[19,682],[28,955],[22,994],[17,853],[19,687],[21,710],[20,641],[17,705],[33,596],[33,975]],
+        C_begin: [[3,449],[23,926],[23,977],[3,428],[23,1074],[23,1006],[19,957],[21,810],[18,627],[20,820],[15,556],[16,586],[20,770],[23,635],[18,870],[24,624],[11,695]],
+        C_middle: [[30,718],[20,1566],[17,644],[21,827],[21,590],[19,760],[23,838],[16,693],[15,765],[14,771],[8,573],[18,685],[21,853],[9,467],[23,973],[16,859],[25,1157],[26,804],[17,776],[21,936],[24,784],[24,570],[21,827],[20,659],[16,654],[17,736],[18,567],[24,752],[18,562],[11,695]],
+        C_end: [[17,893],[15,566],[20,746],[19,949],[23,700],[22,665],[23,553],[25,907],[25,524],[23,719],[17,669],[18,753],[18,516],[16,886],[16,829],[19,788],[22,1028],[27,832],[23,1005],[25,1027],[26,731],[22,1350],[22,721],[21,698],[20,989],[17,499],[16,580],[19,472],[18,579],[27,764]],
+        C_reverse: [[10,627],[20,1566],[21,903],[22,763],[20,660],[25,1000],[20,1011],[18,721],[25,1005],[10,627],[10,700],[15,868],[23,673],[28,770],[17,647],[14,652],[10,630],[19,957],[15,868],[16,860],[11,717]],
+        D_begin: [[3,449],[23,974],[23,949],[3,449],[23,996],[23,933],[19,957],[21,810],[8,566],[18,520],[20,785],[15,723]],
+        D_middle: [[28,1111],[34,892],[22,876],[21,807],[29,942],[22,872],[21,840],[20,1000],[19,935],[19,964],[11,567],[24,694],[11,413],[15,736],[19,723],[22,895],[20,845],[9,398],[19,703],[24,729],[30,667],[22,1019],[24,888],[25,606],[21,985],[25,1084],[30,978],[20,932],[11,733],[14,879],[19,865],[20,951],[20,1158],[21,865],[20,845],[19,742],[21,807],[28,894],[23,432],[20,692],[19,687],[25,864],[22,781],[17,599],[17,910],[21,834],[8,873],[20,739],[18,782],[18,673],[11,717]],
+        D_end: [[23,927],[15,1139],[21,868],[27,808],[20,848],[24,624],[19,726],[22,794],[23,857],[16,450],[13,506],[20,848],[18,691],[14,561],[14,717],[18,879]],
+        D_reverse: [[23,863],[28,917],[22,879],[17,738],[22,713],[16,572],[23,840],[11,695],[23,869],[12,562],[16,946],[17,768],[23,993],[26,1192],[20,731],[25,735],[20,849],[11,695],[19,743],[25,842],[26,967],[21,875],[23,900],[24,773],[23,858],[24,827]]
+      };
+
+      let currentVersion = 1;
+      let seamOverlapPx = -1.25;
+      let pendingVersionTimer = null;
+
+      const mainContainer = document.getElementById('main-container');
+      const seAudio = document.getElementById('version-se');
+      let seUnlocked = false;
+      let isPlayingRealSe = false;
+
+      if (seAudio) {
+        seAudio.loop = false;
+        seAudio.addEventListener('ended', function () {
+          isPlayingRealSe = false;
+        });
+      }
+
+      function unlockSeAudio() {
+        if (seUnlocked || !seAudio || isPlayingRealSe) return;
+        seUnlocked = true;
+        seAudio.muted = true;
+        const p = seAudio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(function () {
+            if (!isPlayingRealSe) {
+              seAudio.pause();
+              seAudio.currentTime = 0;
+              seAudio.muted = false;
+            }
+          }).catch(function () {
+            if (!isPlayingRealSe) {
+              seAudio.muted = false;
+            }
+            seUnlocked = false;
+          });
+        } else {
+          seAudio.muted = false;
+        }
+      }
+
+      function bindAudioUnlock(target) {
+        if (!target || target._hasSeUnlock) return;
+        target._hasSeUnlock = true;
+        ['pointerdown', 'touchstart', 'keydown'].forEach(function (evt) {
+          target.addEventListener(evt, unlockSeAudio, { passive: true, capture: true });
+        });
+      }
+
+      function isVisualContentChanged(prevVer, nextVer) {
+        const prev = VERSION_CONFIGS[prevVer];
+        const next = VERSION_CONFIGS[nextVer];
+        if (!prev || !next) return false;
+        return prev.top !== next.top || prev.middle !== next.middle || prev.bottom !== next.bottom;
+      }
+
+      function playVersionSe() {
+        if (!seAudio) return;
+        seUnlocked = true;
+        isPlayingRealSe = true;
+        seAudio.loop = false;
+        seAudio.muted = false;
+        try {
+          seAudio.pause();
+          seAudio.currentTime = 0;
+        } catch (e) {}
+        const playPromise = seAudio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(function () {
+            isPlayingRealSe = false;
+          });
+        }
+      }
+
+      bindAudioUnlock(window);
+      const frameMap = Object.create(null);
+      const segmentHeights = Object.create(null);
+      const hasLiveHeight = Object.create(null);
+
+      const slots = {
+        top: document.getElementById('window-top'),
+        middle: document.getElementById('window-middle'),
+        bottom: document.getElementById('window-bottom')
+      };
+
+      document.querySelectorAll('.segment-frame').forEach(function (frame) {
+        frameMap[frame.dataset.name] = frame;
+      });
+
+      let isReady = false;
+      let isTransitioning = false;
+
+      function getScroller() {
+        return document.scrollingElement || document.documentElement;
+      }
+
+      function measureChildrenSpan(children, containerClientWidth) {
+        if (!children || children.length === 0) {
+          return { height: 0, overlap: null };
+        }
+        const firstRect = children[0].getBoundingClientRect();
+        const lastRect = children[children.length - 1].getBoundingClientRect();
+        if (lastRect.width <= 0 || containerClientWidth <= 0) {
+          return null;
+        }
+        const scale = containerClientWidth / lastRect.width;
+        const height = (lastRect.bottom - firstRect.top) * scale;
+        const overlap = children.length > 1
+          ? (children[1].getBoundingClientRect().top - firstRect.bottom) * scale
+          : null;
+        return { height: height, overlap: overlap };
+      }
+
+      function updateActiveFramesLayout() {
+        const config = VERSION_CONFIGS[currentVersion];
+        if (!config) return;
+
+        const orderedNames = [config.top, config.middle, config.bottom];
+        let hasPrevNonEmpty = false;
+
+        for (let i = 0; i < orderedNames.length; i++) {
+          const name = orderedNames[i];
+          if (!name) continue;
+          const frame = frameMap[name];
+          if (!frame) continue;
+
+          const h = segmentHeights[name] || 0;
+          frame.style.height = h + 'px';
+          if (h > 0) {
+            frame.style.marginTop = hasPrevNonEmpty ? (seamOverlapPx + 'px') : '0px';
+            hasPrevNonEmpty = true;
+          } else {
+            frame.style.marginTop = '0px';
+          }
+        }
+      }
+
+      window.addEventListener('message', function (e) {
+        if (!e.data || e.data.type !== 'aa-frame-height') return;
+        const h = Number(e.data.height);
+        if (!Number.isFinite(h) || h < 0) return;
+
+        if (typeof e.data.overlap === 'number' && Number.isFinite(e.data.overlap) && e.data.overlap <= 0) {
+          seamOverlapPx = e.data.overlap;
+        }
+
+        const names = Object.keys(frameMap);
+        for (let i = 0; i < names.length; i++) {
+          const name = names[i];
+          const frame = frameMap[name];
+          if (frame && frame.contentWindow === e.source) {
+            hasLiveHeight[name] = true;
+            if (Math.abs((segmentHeights[name] || 0) - h) > 0.02) {
+              const scroller = getScroller();
+              const savedScroll = scroller.scrollTop;
+              segmentHeights[name] = h;
+              frame.style.height = h + 'px';
+              updateActiveFramesLayout();
+              if (isReady && !isTransitioning) {
+                scroller.scrollTop = savedScroll;
+              }
+            } else {
+              updateActiveFramesLayout();
+            }
+            break;
+          }
+        }
+      });
+
+      function computeFallbackHeights() {
+        const namesToMeasure = Object.keys(FALLBACK_KOMA_META).filter(function (name) {
+          return !hasLiveHeight[name];
+        });
+        if (namesToMeasure.length === 0) return;
+
+        let probe = document.getElementById('height-probe');
+        if (!probe) {
+          probe = document.createElement('div');
+          probe.id = 'height-probe';
+          probe.innerHTML = '<div id="height-probe-body"><div class="main" id="height-probe-main"></div></div>';
+          mainContainer.appendChild(probe);
+        }
+        const probeMain = document.getElementById('height-probe-main');
+        const probeWidth = probe.clientWidth || mainContainer.clientWidth;
+
+        for (let i = 0; i < namesToMeasure.length; i++) {
+          const name = namesToMeasure[i];
+          const komas = FALLBACK_KOMA_META[name];
+          if (!komas || komas.length === 0) {
+            segmentHeights[name] = 0;
+            if (frameMap[name]) frameMap[name].style.height = '0px';
+            continue;
+          }
+
+          const htmlParts = [];
+          for (let k = 0; k < komas.length; k++) {
+            const lineCount = komas[k][0];
+            const widthPx = komas[k][1];
+            const brs = '<br>'.repeat(Math.max(1, lineCount));
+            htmlParts.push(
+              '<div class="koma">' +
+              '<div class="koma_header"><a>' + (k + 1) + '</a></div>' +
+              '<div class="aa"><span style="display:inline-block;vertical-align:top;width:' + widthPx + 'px;height:1px"></span>' + brs + '</div>' +
+              '</div>'
+            );
+          }
+          probeMain.innerHTML = htmlParts.join('');
+          const res = measureChildrenSpan(probeMain.children, probeWidth);
+          if (res) {
+            if (res.overlap !== null) {
+              seamOverlapPx = res.overlap;
+            }
+            segmentHeights[name] = res.height;
+            if (frameMap[name]) {
+              frameMap[name].style.height = res.height + 'px';
+            }
+          }
+        }
+
+        probeMain.innerHTML = '';
+        updateActiveFramesLayout();
+      }
+
+      function tryMeasureFrameDom(name, frame) {
+        let doc = null;
+        try {
+          doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+        } catch (e) {
+          doc = null;
+        }
+        if (!doc || !doc.documentElement) return false;
+
+        bindAudioUnlock(doc);
+        hasLiveHeight[name] = true;
+
+        if (!doc.getElementById('seamless-override')) {
+          const style = doc.createElement('style');
+          style.id = 'seamless-override';
+          style.textContent = 'html, body { overflow: hidden !important; }';
+          (doc.head || doc.documentElement).appendChild(style);
+        }
+
+        function syncHeight() {
+          const mainEl = doc.querySelector('.main');
+          const children = mainEl ? mainEl.children : [];
+          if (children.length === 0) {
+            segmentHeights[name] = 0;
+            frame.style.height = '0px';
+            updateActiveFramesLayout();
+            return;
+          }
+
+          const rootW = doc.documentElement.clientWidth || frame.clientWidth;
+          const res = measureChildrenSpan(children, rootW);
+          if (!res) return;
+
+          if (res.overlap !== null) {
+            seamOverlapPx = res.overlap;
+          }
+
+          if (Math.abs((segmentHeights[name] || 0) - res.height) > 0.02) {
+            const scroller = getScroller();
+            const savedScroll = scroller.scrollTop;
+            segmentHeights[name] = res.height;
+            frame.style.height = res.height + 'px';
+            updateActiveFramesLayout();
+            if (isReady && !isTransitioning) {
+              scroller.scrollTop = savedScroll;
+            }
+          } else {
+            updateActiveFramesLayout();
+          }
+        }
+
+        syncHeight();
+
+        if (doc.fonts && doc.fonts.ready) {
+          doc.fonts.ready.then(syncHeight).catch(function () {});
+        }
+
+        const observeTarget = doc.querySelector('.main') || doc.body;
+        if ('ResizeObserver' in window && observeTarget && !frame._hasResizeObserver) {
+          frame._hasResizeObserver = true;
+          const ro = new ResizeObserver(function () {
+            if (!isTransitioning) syncHeight();
+          });
+          ro.observe(observeTarget);
+        }
+
+        return true;
+      }
+
+      function renderVersion(version, anchorMode) {
+        const config = VERSION_CONFIGS[version];
+        if (!config) return;
+
+        const scroller = getScroller();
+        const oldScrollHeight = scroller.scrollHeight;
+        const oldScrollTop = scroller.scrollTop;
+        const bottomOffset = oldScrollHeight - oldScrollTop;
+
+        const slotTargets = [
+          { slotEl: slots.top,    targetName: config.top },
+          { slotEl: slots.middle, targetName: config.middle },
+          { slotEl: slots.bottom, targetName: config.bottom }
+        ];
+
+        for (let i = 0; i < slotTargets.length; i++) {
+          const frames = slotTargets[i].slotEl.querySelectorAll('.segment-frame');
+          const targetName = slotTargets[i].targetName;
+          for (let j = 0; j < frames.length; j++) {
+            const f = frames[j];
+            if (targetName && f.dataset.name === targetName) {
+              f.classList.remove('is-hidden');
+              f.classList.add('is-active');
+            } else {
+              f.classList.remove('is-active');
+              f.classList.add('is-hidden');
+              f.style.marginTop = '0px';
+            }
+          }
+        }
+
+        updateActiveFramesLayout();
+
+        if (anchorMode === 'bottom') {
+          const newScrollHeight = scroller.scrollHeight;
+          const minScroll = oldScrollTop > 2 ? 2 : 0;
+          scroller.scrollTop = Math.max(minScroll, newScrollHeight - bottomOffset);
+        }
+      }
+
+      function applyNextVersion(triggerType) {
+        isTransitioning = true;
+        try {
+          const prevVersion = currentVersion;
+          currentVersion += 1;
+          renderVersion(currentVersion, triggerType === 'down100' ? 'bottom' : 'top');
+          if (isVisualContentChanged(prevVersion, currentVersion)) {
+            playVersionSe();
+          }
+        } finally {
+          isTransitioning = false;
+        }
+      }
+
+      function controlPageVersion(triggerType) {
+        if (currentVersion >= 9 || pendingVersionTimer !== null) return;
+
+        const expectsDown100 = (currentVersion % 2 === 1);
+        if (expectsDown100 && triggerType !== 'down100') return;
+        if (!expectsDown100 && triggerType !== 'up0') return;
+
+        const nextVersion = currentVersion + 1;
+
+        if (nextVersion === 4) {
+          pendingVersionTimer = window.setTimeout(function () {
+            pendingVersionTimer = null;
+            applyNextVersion(triggerType);
+          }, 2300);
+          return;
+        }
+
+        applyNextVersion(triggerType);
+      }
+
+      function handleScroll() {
+        if (!isReady || isTransitioning || currentVersion >= 9 || pendingVersionTimer !== null) return;
+
+        const scroller = getScroller();
+        const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+        if (maxScroll <= 0) return;
+
+        const scrollTop = scroller.scrollTop;
+        const scrollRatio = scrollTop / maxScroll;
+
+        if (currentVersion % 2 === 1) {
+          if (maxScroll - scrollTop <= 2 || scrollRatio >= 1) {
+            controlPageVersion('down100');
+          }
+        } else {
+          if (scrollTop <= 1 || scrollRatio <= 0) {
+            controlPageVersion('up0');
+          }
+        }
+      }
+
+      window.addEventListener('scroll', handleScroll, { passive: true });
+
+      window.addEventListener('resize', function () {
+        computeFallbackHeights();
+      });
+
+      window.getPageVersion = function () {
+        return currentVersion;
+      };
+
+      computeFallbackHeights();
+      renderVersion(1, 'top');
+      window.scrollTo(0, 0);
+
+      const initialRequired = { A_begin: false, A_middle: false, A_end: false };
+
+      function checkInitialReady() {
+        if (!isReady && initialRequired.A_begin && initialRequired.A_middle && initialRequired.A_end) {
+          window.scrollTo(0, 0);
+          isReady = true;
+        }
+      }
+
+      Object.keys(frameMap).forEach(function (name) {
+        const frame = frameMap[name];
+        frame.addEventListener('load', function () {
+          tryMeasureFrameDom(name, frame);
+          if (Object.prototype.hasOwnProperty.call(initialRequired, name)) {
+            initialRequired[name] = true;
+            checkInitialReady();
+          }
+        });
+      });
+
+      window.addEventListener('load', function () {
+        Object.keys(frameMap).forEach(function (name) {
+          tryMeasureFrameDom(name, frameMap[name]);
+        });
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            computeFallbackHeights();
+          }).catch(function () {});
+        } else {
+          computeFallbackHeights();
+        }
+
+        if (!isReady) {
+          window.scrollTo(0, 0);
+          isReady = true;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
