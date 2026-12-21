@@ -1,7 +1,8 @@
-/* === 1. 引入 AA 專用字型 === */
+
 @font-face {
   font-family: "Saitamaar";
   src: url("Saitamaar.woff2") format("woff2");
+
   font-display: swap;
 }
 
@@ -23,21 +24,24 @@
   font-display: swap;
 }
 
-/* === 2. 全站基礎設定 === */
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
-  background-color: #080420; /* 背景 */
+  background-color: #080420;
   color: #e2e0e8;
   font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
   line-height: 1.5;
 }
 
-/* === 3. 頂列分頁導覽 === */
 .top-nav {
   position: sticky;
   top: 0;
@@ -46,13 +50,14 @@ body {
   border-bottom: 2px solid #efcb24;
   padding: 10px 15px;
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
 .site-title {
+  flex: 0 0 auto;
   color: #ffffff;
   font-family: "MonsterFriendFore", "Microsoft JhengHei", "PingFang TC", sans-serif;
   font-size: 1rem;
@@ -64,10 +69,19 @@ body {
 .nav-buttons {
   display: flex;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nav-buttons::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-btn {
+  flex: 0 0 auto;
   background-color: #010118;
   color: #888888;
   font-family: "Determination Mono", "Microsoft JhengHei", "PingFang TC", sans-serif;
@@ -91,16 +105,15 @@ body {
   border-color: #010118;
 }
 
-/* === 4. 頁面與標題設定 === */
 .page-section {
-  display: none; /* 預設隱藏非當前分頁 */
+  display: none;
   max-width: 100%;
   margin: 0 auto;
   padding: 20px 10px 60px;
 }
 
 .page-section.active {
-  display: block; /* 只顯示當前選中的分頁 */
+  display: block;
 }
 
 .page-title {
@@ -118,80 +131,100 @@ body {
   margin-right: auto;
 }
 
-/* === 5. 條狀漫畫容器 (格與格之間零空位) === */
+.prophecy {
+  text-align: center;
+  color: #082941;
+  font-family: "Undertale Deltarune Extended Font", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  font-weight: normal;
+  letter-spacing: 2px;
+  font-size: 1rem;
+  margin-bottom: 20px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #5e35b1;
+  max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.page-title img {
+  max-width: 100%;
+  height: auto;
+}
+
 .comic-strip {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0; /* 關鍵：確保格與格之間沒有空位 */
-  font-size: 0; /* 防止瀏覽器在 inline 元素間產生微小縫隙 */
+  gap: 0;
+  font-size: 0;
 }
 
-/* === 6. 單格樣式 (避免破圖與過寬) === */
 .koma {
-  position: relative; /* 讓右下角音源鍵能準確定位 */
+  position: relative;
   width: 100%;
-  max-width: 1020px; /* 限制最大寬度，可依您的 AA 寬度調整 */
-  background-color: #ffffff; /* AA 通常在白底上閱讀最清晰，若想全黑底可改 #1e1b26 */
-  color: #000000;            /* 白底黑字，若改黑底請改 #f0f0f0 */
+  max-width: 1020px;
+  background-color: #ffffff;
+  color: #000000;
   border-left: 1px solid #3c344d;
   border-right: 1px solid #3c344d;
-  overflow-x: auto; /* 若螢幕太窄(如手機)，可左右滑動而不破壞 AA 對齊 */
+  overflow: hidden;
   margin: 0;
   padding: 0;
 }
 
 .koma2 {
-  position: relative; /* 讓右下角音源鍵能準確定位 */
+  position: relative;
   width: 100%;
-  max-width: 1020px; /* 限制最大寬度，可依您的 AA 寬度調整 */
-  background-color: #ffffff; /* AA 通常在白底上閱讀最清晰，若想全黑底可改 #1e1b26 */
-  color: #000000;            /* 白底黑字，若改黑底請改 #f0f0f0 */
+  max-width: 1020px;
+  background-color: #ffffff;
+  color: #000000;
   border-left: 1px solid #3c344d;
   border-right: 1px solid #3c344d;
-  /* overflow-x: auto; 若螢幕太窄(如手機)，可左右滑動而不破壞 AA 對齊 */
   margin: 0;
   padding: 0;
+  overflow: hidden;
 }
 
-/* AA 文字區 (完全保留空白與換行) */
 .aa {
   font-family: "Saitamaar", "MS PGothic", "Mona", sans-serif;
   white-space: pre;
   font-size: 16px;
-  line-height: 18px; /* 建議 18px (約 1.125 倍)，若覺得太鬆可改回原檔的 16px 或 17px */
+  line-height: 18px;
   padding: 12px 16px;
   text-align: left;
-  display: inline-block;
-  min-width: 100%;
+  display: block;
+  width: max-content;
 }
 
-/* 純圖片格樣式 (如 strip.png) */
 .koma img {
-  display: block; /* 消除圖片底部預設的微小空隙 */
+  display: block;
   width: 100%;
   max-width: 100%;
   height: auto;
 }
 
-.koma2 img{
+.koma2 img {
   width: auto;
-  max-width: auto;
   height: 100%;
   opacity: 0;
   transition: opacity 0.8s ease;
 }
 
-.koma2:hover img{
+.koma2:hover img {
   opacity: 1;
 }
 
-/* === 7. 右下角音源鍵 (不妨礙閱讀 + 易修改圖標) === */
+@media (hover: none) {
+  .koma2 img {
+    opacity: 1;
+  }
+}
+
 .bgm-btn {
   position: absolute;
   right: 12px;
   bottom: 12px;
-  background-color: rgba(44, 36, 61, 0.85); /* 半透明暗紫 */
+  background-color: rgba(44, 36, 61, 0.85);
   color: #fff;
   font-family: "Determination Mono", "Microsoft JhengHei", "PingFang TC", sans-serif;
   text-decoration: none;
@@ -203,7 +236,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  opacity: 0.7; /* 平常微透明不擋畫面 */
+  opacity: 0.7;
   transition: all 0.2s;
   z-index: 10;
 }
@@ -214,7 +247,6 @@ body {
   transform: scale(1.05);
 }
 
-/* 如果您改用圖片當音源圖標，會自動套用這個大小 */
 .bgm-btn img {
   width: 16px;
   height: 16px;
@@ -263,4 +295,20 @@ img.soul-inline3 {
   margin-top: -2.8px;
   object-fit: contain;
   image-rendering: pixelated;
+}
+@media (max-width: 1040px) {
+  .page-section {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .koma,
+  .koma2 {
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .page-title {
+    max-width: calc(100% - 20px);
+  }
 }
