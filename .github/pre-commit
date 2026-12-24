@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if git diff --cached --quiet -- '*.html' '*.htm' 'images/players/*' '.github/social.py'; then
+    exit 0
+fi
+exec python -B .github/social.py --staged
